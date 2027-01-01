@@ -15,8 +15,8 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
-      - name: Compile with Make
-        run: make
+      - name: Compile C binary
+        run: gcc -std=c11 -Wall -Wextra -O2 -Iinclude src/main.c -o mempeek
       - name: Smoke test
         run: ./mempeek --version
 
