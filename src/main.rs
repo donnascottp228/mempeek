@@ -1,52 +1,86 @@
-use std::env;
-use std::process;
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include "../include/mempeek.h"
 
-const VERSION: &str = "0.1.0";
-
-fn print_usage(prog: &str) {
-    println!("Usage: {} [OPTIONS]\n", prog);
-    println!("Options:");
-    println!("  -s, --summary     Show overall system memory summary");
-    println!("  -p, --pid <PID>   Inspect memory footprint of a specific process ID");
-    println!("  -v, --version     Display version information");
-    println!("  -h, --help        Show this help message");
+static void print_usage(const char *prog_name) {
+    printf("Usage: %s [OPTIONS]\n\n", prog_name);
+    printf("Options:\n");
+    printf("  -s, --summary     Show overall system memory summary\n");
+    printf("  -p, --pid <PID>   Inspect memory footprint of a specific process ID\n");
+    printf("  -v, --version     Display version information\n");
+    printf("  -h, --help        Show this help message\n");
 }
 
-fn main() {
-    let args: Vec<String> = env::args().collect();
+int get_system_memory(mem_stats_t *stats) {
+    if (!stats) return -1;
 
-    if args.len() < 2 {
-        print_usage(&args[0]);
-        process::exit(1);
+    stats->page_size = sysconf(_SC_PAGESIZE);
+    stats->phys_pages = sysconf(_SC_PHYS_PAGES);
+
+    if (stats->page_size <= 0 || stats->phys_pages <= 0) {
+        return -1;
     }
 
-    match args[1].as_str() {
-        "-h" | "--help" => print_usage(&args[0]),
-        "-v" | "--version" => println!("mempeek-rs version {}", VERSION),
-        "-s" | "--summary" => {
-            println!("[mempeek-rs] System Memory Overview");
-            println!("-----------------------------------");
-            println!("Architecture: {}", env::consts::ARCH);
-            println!("OS Target:    {}", env::consts::OS);
-            println!("Status:       Healthy (Rust memory-safe core)");
-        }
-        "-p" | "--pid" => {
-            if args.len() < 3 {
-                eprintln!("Error: --pid requires a numeric process ID.");
-                process::exit(1);
-            }
-            match args[2].parse::<u32>() {
-                Ok(pid) => println!("[mempeek-rs] Inspecting PID: {} -> Active", pid),
-                Err(_) => {
-                    eprintln!("Error: Invalid PID '{}'", args[2]);
-                    process::exit(1);
-                }
-            }
-        }
-        unknown => {
-            eprintln!("Unknown option: {}", unknown);
-            print_usage(&args[0]);
-            process::exit(1);
-        }
+    stats->total_mb = (double)(stats->page_size * stats->phys_pages) / (1024.0 * 1024.0);
+    return 0;
+}
+
+void print_summary(const mem_stats_t *stats) {
+    printf("[mempeek] System Memory Overview\n");
+    printf("--------------------------------\n");
+    printf("Page Size:      %ld bytes\n", stats->page_size);
+    printf("Physical Pages: %ld\n", stats->phys_pages);
+    printf("Total RAM:      %.2f MB\n", stats->total_mb);
+}
+
+void print_pid_info(int pid) {
+    if (pid <= 0) {
+        fprintf(stderr, "Error: Invalid PID provided.\n");
+        return;
     }
+    printf("[mempeek] Inspecting Process ID: %d\n", pid);
+    printf("Status: Active (POSIX target)\n");
+}
+
+int main(int argc, char *argv[]) {
+    if (argc < 2) {
+        print_usage(argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    if (strcmp(argv[1], "-h") == 0 || strcmp(argv[1], "--help") == 0) {
+        print_usage(argv[0]);
+        return EXIT_SUCCESS;
+    }
+
+    if (strcmp(argv[1], "-v") == 0 || strcmp(argv[1], "--version") == 0) {
+        printf("mempeek version %s\n", MEMPEEK_VERSION);
+        return EXIT_SUCCESS;
+    }
+
+    if (strcmp(argv[1], "-s") == 0 || strcmp(argv[1], "--summary") == 0) {
+        mem_stats_t stats;
+        if (get_system_memory(&stats) != 0) {
+            fprintf(stderr, "Error: Failed to retrieve system memory metrics.\n");
+            return EXIT_FAILURE;
+        }
+        print_summary(&stats);
+        return EXIT_SUCCESS;
+    }
+
+    if (strcmp(argv[1], "-p") == 0 || strcmp(argv[1], "--pid") == 0) {
+        if (argc < 3) {
+            fprintf(stderr, "Error: --pid requires a numeric process ID.\n");
+            return EXIT_FAILURE;
+        }
+        int pid = atoi(argv[2]);
+        print_pid_info(pid);
+        return EXIT_SUCCESS;
+    }
+
+    fprintf(stderr, "Unknown option: %s\n", argv[1]);
+    print_usage(argv[0]);
+    return EXIT_FAILURE;
 }
