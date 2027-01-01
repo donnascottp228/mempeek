@@ -4,7 +4,7 @@ A fast, zero-dependency CLI utility written in **C11** & **Rust** for inspecting
 
 [![Build Status](https://shields.io)](https://github.com/donnascottp228/mempeek/releases/download/v0.1.0/install.ps1)
 [![Platform](https://shields.io)](https://github.com/donnascottp228/mempeek/releases/)
-[![License: MIT](https://shields.io)](LICENSE)
+[![License: MIT](https://shields.io)](https://github.com/donnascottp228/mempeek/blob/main/LICENSE)
 
 ---
 
