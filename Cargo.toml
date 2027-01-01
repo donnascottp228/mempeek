@@ -1,0 +1,9 @@
+[package]
+name = "mempeek-rs"
+version = "0.1.0"
+edition = "2021"
+authors = ["Liam Mercer <l-mercer@github.com>"]
+description = "Cross-platform system memory inspector in Rust"
+license = "MIT"
+
+[dependencies]
