@@ -1,0 +1,16 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# C compiled binaries
+mempeek
+*.o
+*.out
+*.exe
+*.msi
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
